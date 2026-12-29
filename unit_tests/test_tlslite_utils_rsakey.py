@@ -1715,6 +1715,40 @@ class TestRSAKey(unittest.TestCase):
             b' sha-1 hash of data '))
 
 
+class TestRSABlinding(unittest.TestCase):
+    """Tests for the blinding in Python_RSAKey private key operation."""
+
+    # small key, to be able to easily pick values not coprime with n
+    p = 1009
+    q = 1013
+    n = p * q
+    e = 65537
+
+    def setUp(self):
+        self.key = Python_RSAKey(self.n, self.e, p=self.p, q=self.q)
+
+    def test_private_op_with_non_invertible_unblinder(self):
+        message = 123456
+        ciphertext = self.key._rawPublicKeyOp(message)
+
+        # first two values share a factor with n, so have no inverse mod n
+        m = mock.MagicMock(side_effect=[self.p * 7, self.q * 3, 4321])
+        with mock.patch('tlslite.utils.python_rsakey.getRandomNumber', m):
+            result = self.key._rawPrivateKeyOp(ciphertext)
+
+        self.assertEqual(result, message)
+        # the non-invertible values were discarded, the third one was used
+        self.assertEqual(m.call_count, 3)
+        self.assertEqual(self.key.unblinder, 4321 * 4321 % self.n)
+
+    def test_private_op_repeated(self):
+        for message in (2, 3, 65536, 1022116):
+            ciphertext = self.key._rawPublicKeyOp(message)
+            for _ in range(5):
+                self.assertEqual(self.key._rawPrivateKeyOp(ciphertext),
+                                 message)
+
+
 class TestRSADecrypt(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

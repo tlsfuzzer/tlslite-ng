@@ -297,7 +297,12 @@ if GMPY2_LOADED:
         """Return inverse of a mod b, zero if none."""
         if a == 0:
             return 0
-        return powmod(a, -1, b)
+        try:
+            return powmod(a, -1, b)
+        except ValueError:
+            # gmpy2 raises an exception when the inverse doesn't exist,
+            # make it behave like the pure Python implementation
+            return 0
 else:
     # Use Extended Euclidean Algorithm
     def invMod(a, b):

@@ -17,7 +17,7 @@ from tlslite.utils.cryptomath import isPrime, numBits, numBytes, \
         numberToByteArray, MD5, SHA1, secureHash, HMAC_MD5, HMAC_SHA1, \
         HMAC_SHA256, HMAC_SHA384, HKDF_expand, bytesToNumber, \
         HKDF_expand_label, derive_secret, numberToMPI, mpiToNumber, \
-        getRandomPrime, getRandomSafePrime, powMod
+        getRandomPrime, getRandomSafePrime, powMod, invMod
 from tlslite.handshakehashes import HandshakeHashes
 
 class TestIsPrime(unittest.TestCase):
@@ -208,6 +208,22 @@ class TestPowMod(unittest.TestCase):
     def test_with_mod(self):
         self.assertEqual(4, powMod(3, 10, 5))
         self.assertEqual(2, powMod(3, 11, 5))
+
+
+class TestInvMod(unittest.TestCase):
+    def test_with_small_numbers(self):
+        self.assertEqual(invMod(3, 7), 5)
+        self.assertEqual((3 * invMod(3, 7)) % 7, 1)
+
+    def test_with_non_invertible_value(self):
+        # 3 and 15 share a factor, so there is no inverse
+        self.assertEqual(invMod(3, 15), 0)
+
+    def test_with_zero(self):
+        self.assertEqual(invMod(0, 15), 0)
+
+    def test_with_value_equal_to_modulus(self):
+        self.assertEqual(invMod(15, 15), 0)
 
 
 class TestHMACMethods(unittest.TestCase):
