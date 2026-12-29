@@ -65,9 +65,16 @@ class Python_RSAKey(RSAKey):
         with self._lock:
             # Create blinding values, on the first pass:
             if not self.blinder:
-                self.unblinder = getRandomNumber(2, n)
-                self.blinder = powMod(invMod(self.unblinder, n), self.e,
-                                      n)
+                # invMod() returns 0 when the value is not invertible mod n,
+                # that would make the blinder zero and the operation return
+                # a wrong result, so retry until we get an invertible value
+                while True:
+                    unblinder = getRandomNumber(2, n)
+                    unblinder_inv = invMod(unblinder, n)
+                    if unblinder_inv:
+                        break
+                self.unblinder = unblinder
+                self.blinder = powMod(unblinder_inv, self.e, n)
             unblinder = self.unblinder
             blinder = self.blinder
 
